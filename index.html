@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0f1e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="غرفة الفريق — اكتب طلبك مرة واحدة، ويشتغل عليه فريق من المساعدين ويطلع لك أفضل نتيجة.">
+<title>غرفة الفريق · أرباح</title>
+<style>
+  :root{
+    --bg:#0a0f1e;
+    --bg-soft:#111830;
+    --card:#141c33;
+    --card-2:#182142;
+    --line:rgba(255,255,255,.09);
+    --txt:#eef2ff;
+    --muted:#98a2c0;
+    --blue:#3d6ce0;
+    --blue-2:#294fa0;
+    --red:#d92b2a;
+    --green:#25c07a;
+    --amber:#f0b429;
+    --radius:18px;
+    --shadow:0 10px 30px rgba(0,0,0,.35);
+    font-synthesis-weight:none;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--txt)}
+  body{
+    font-family:"Noto Kufi Arabic","Segoe UI","Tahoma","Arial",system-ui,sans-serif;
+    font-size:16px;line-height:1.75;
+    min-height:100dvh;
+    display:flex;flex-direction:column;
+    background:
+      radial-gradient(900px 420px at 100% -10%, rgba(41,79,160,.35), transparent 60%),
+      radial-gradient(700px 380px at 0% 0%, rgba(182,24,23,.18), transparent 60%),
+      var(--bg);
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  button{font-family:inherit;cursor:pointer}
+  /* ---------- top bar ---------- */
+  header{
+    position:sticky;top:0;z-index:20;
+    display:flex;align-items:center;gap:12px;
+    padding:14px 16px 12px;
+    background:rgba(10,15,30,.82);
+    backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line);
+  }
+  .logo{
+    width:42px;height:42px;border-radius:13px;flex:0 0 auto;
+    display:grid;place-items:center;
+    background:linear-gradient(145deg,var(--blue-2),var(--blue));
+    box-shadow:0 6px 18px rgba(61,108,224,.35);
+    font-weight:700;font-size:20px;color:#fff;
+  }
+  .brand h1{font-size:17px;margin:0;font-weight:700;letter-spacing:.2px}
+  .brand p{margin:1px 0 0;font-size:11.5px;color:var(--muted)}
+  .spacer{flex:1}
+  .icon-btn{
+    width:42px;height:42px;border-radius:13px;flex:0 0 auto;
+    background:var(--card);border:1px solid var(--line);color:var(--txt);
+    font-size:19px;display:grid;place-items:center;
+  }
+  .icon-btn:active{transform:scale(.96)}
+  /* ---------- room ---------- */
+  main{
+    flex:1;width:100%;max-width:760px;margin:0 auto;
+    padding:16px 14px 190px;
+    display:flex;flex-direction:column;gap:12px;
+  }
+  .intro{
+    background:linear-gradient(160deg,rgba(41,79,160,.30),rgba(20,28,51,.9));
+    border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px;box-shadow:var(--shadow);
+  }
+  .intro h2{margin:0 0 6px;font-size:17px}
+  .intro p{margin:0;color:#c8d1ea;font-size:13.5px}
+  .team{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+  .chip{
+    display:flex;align-items:center;gap:7px;
+    background:rgba(255,255,255,.05);border:1px solid var(--line);
+    padding:6px 11px 6px 7px;border-radius:999px;font-size:12.5px;color:#dbe2f7;
+  }
+  .dot{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff}
+  /* ---------- cards ---------- */
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:14px 15px;box-shadow:var(--shadow);
+    animation:rise .35s ease both;
+  }
+  @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .card.user{
+    background:linear-gradient(160deg,rgba(61,108,224,.22),rgba(24,33,66,.9));
+    border-color:rgba(61,108,224,.35);
+  }
+  .card.final{border-color:rgba(37,192,122,.45);background:linear-gradient(170deg,rgba(37,192,122,.12),var(--card-2))}
+  .card.err{border-color:rgba(217,43,42,.55);background:linear-gradient(170deg,rgba(217,43,42,.12),var(--card))}
+  .chead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  .avatar{
+    width:34px;height:34px;border-radius:11px;flex:0 0 auto;
+    display:grid;place-items:center;font-weight:700;font-size:14px;color:#fff;
+  }
+  .who{display:flex;flex-direction:column;line-height:1.3}
+  .who b{font-size:13.5px}
+  .who span{font-size:11px;color:var(--muted)}
+  .state{margin-inline-start:auto;font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+  .state.run{color:#cfe0ff;border-color:rgba(61,108,224,.6);background:rgba(61,108,224,.16)}
+  .state.ok{color:#b9f4d6;border-color:rgba(37,192,122,.5);background:rgba(37,192,122,.14)}
+  .state.no{color:#ffc9c8;border-color:rgba(217,43,42,.55);background:rgba(217,43,42,.15)}
+  .body{font-size:14.5px;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere}
+  .body.muted{color:var(--muted)}
+  .thinking{display:inline-flex;gap:4px;align-items:center;padding:6px 0}
+  .thinking i{width:7px;height:7px;border-radius:50%;background:var(--blue);display:inline-block;animation:bl 1.1s infinite}
+  .thinking i:nth-child(2){animation-delay:.15s;opacity:.8}
+  .thinking i:nth-child(3){animation-delay:.3s;opacity:.6}
+  @keyframes bl{0%,80%,100%{transform:translateY(0);opacity:.35}40%{transform:translateY(-4px);opacity:1}}
+  .acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .btn{
+    border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--txt);
+    padding:9px 14px;border-radius:12px;font-size:13px;font-weight:600;
+  }
+  .btn:active{transform:scale(.97)}
+  .btn.primary{background:linear-gradient(145deg,var(--blue),var(--blue-2));border-color:transparent;box-shadow:0 8px 20px rgba(61,108,224,.3)}
+  .btn.green{background:linear-gradient(145deg,#2ad48a,#159a5e);border-color:transparent;color:#04140d}
+  .btn.ghost{background:transparent}
+  .btn[disabled]{opacity:.45;pointer-events:none}
+  /* ---------- composer ---------- */
+  .composer{
+    position:fixed;inset-inline:0;bottom:0;z-index:30;
+    padding:10px 12px calc(12px + env(safe-area-inset-bottom));
+    background:linear-gradient(to top,rgba(10,15,30,.98) 55%,rgba(10,15,30,.75) 100%);
+    backdrop-filter:blur(12px);
+    border-top:1px solid var(--line);
+  }
+  .cwrap{max-width:760px;margin:0 auto}
+  .inputrow{
+    display:flex;gap:8px;align-items:flex-end;
+    background:var(--card);border:1px solid var(--line);
+    border-radius:20px;padding:8px;
+  }
+  textarea#q{
+    flex:1;background:transparent;border:0;outline:none;color:var(--txt);
+    font-family:inherit;font-size:15px;line-height:1.6;resize:none;
+    max-height:130px;padding:8px 6px;
+  }
+  textarea#q::placeholder{color:#6f7a99}
+  #send{
+    flex:0 0 auto;width:46px;height:46px;border-radius:16px;border:0;
+    background:linear-gradient(145deg,var(--blue),var(--blue-2));color:#fff;
+    font-size:19px;display:grid;place-items:center;
+    box-shadow:0 8px 20px rgba(61,108,224,.35);
+  }
+  #send[disabled]{opacity:.45;box-shadow:none}
+  #send:active{transform:scale(.95)}
+  .subrow{display:flex;align-items:center;gap:10px;margin-top:8px;min-height:22px}
+  #stop{
+    border:1px solid rgba(217,43,42,.55);background:rgba(217,43,42,.15);color:#ffc9c8;
+    padding:5px 12px;border-radius:999px;font-size:12.5px;font-weight:600;
+  }
+  #status{font-size:12px;color:var(--muted)}
+  /* ---------- settings sheet ---------- */
+  .overlay{
+    position:fixed;inset:0;z-index:60;background:rgba(4,7,16,.72);
+    display:none;align-items:flex-end;justify-content:center;
+    backdrop-filter:blur(3px);
+  }
+  .overlay.open{display:flex}
+  .sheet{
+    width:100%;max-width:760px;max-height:92dvh;overflow:auto;
+    background:var(--bg-soft);border:1px solid var(--line);
+    border-radius:24px 24px 0 0;padding:20px 18px calc(24px + env(safe-area-inset-bottom));
+    animation:up .28s ease both;
+  }
+  @keyframes up{from{transform:translateY(30px);opacity:.6}to{transform:none;opacity:1}}
+  .sheet h3{margin:0 0 4px;font-size:18px}
+  .sheet .hint{color:var(--muted);font-size:12.5px;margin:0 0 16px}
+  label.f{display:block;font-size:13px;margin:14px 0 6px;font-weight:600}
+  label.f small{font-weight:400;color:var(--muted)}
+  .field{
+    display:flex;gap:8px;align-items:center;
+    background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 6px 6px 12px;
+  }
+  .field input{
+    flex:1;background:transparent;border:0;outline:none;color:var(--txt);
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:9px 4px;
+    direction:ltr;text-align:left;
+  }
+  .field .eye{
+    border:0;background:rgba(255,255,255,.07);color:var(--muted);
+    width:36px;height:36px;border-radius:10px;font-size:15px;
+  }
+  .note{
+    margin-top:16px;font-size:12px;color:#a9b3cf;background:rgba(255,255,255,.04);
+    border:1px solid var(--line);border-radius:14px;padding:12px;line-height:1.7;
+  }
+  .note b{color:#dfe6fb}
+  .sheet .acts{margin-top:18px}
+  .toast{
+    position:fixed;inset-inline:0;bottom:96px;z-index:70;
+    display:flex;justify-content:center;pointer-events:none;
+  }
+  .toast span{
+    background:#0d2a1e;border:1px solid rgba(37,192,122,.5);color:#c9ffe2;
+    padding:9px 16px;border-radius:999px;font-size:13px;
+    opacity:0;transform:translateY(8px);transition:.25s;
+  }
+  .toast.show span{opacity:1;transform:none}
+  a{color:#9db9ff}
+  @media (min-width:720px){
+    body{font-size:16.5px}
+    main{padding-bottom:200px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">أ</div>
+  <div class="brand">
+    <h1>غرفة الفريق</h1>
+    <p>باحث · كاتب · ناقد · محرر</p>
+  </div>
+  <div class="spacer"></div>
+  <button class="icon-btn" id="settingsBtn" aria-label="الإعدادات" title="الإعدادات">⚙</button>
+</header>
+
+<main id="room">
+  <section class="intro" id="intro">
+    <h2>اكتب طلبك مرة واحدة</h2>
+    <p>الفريق هيشتغل على طلبك بالترتيب: الباحث يجمع المهم، الكاتب يكتب المسودة، الناقد يراجع ويصطاد الأخطاء، والمحرر يطلع النسخة النهائية. كل خطوة هتظهر هنا لوحدها.</p>
+    <div class="team" id="teamChips"></div>
+  </section>
+</main>
+
+<div class="composer">
+  <div class="cwrap">
+    <div class="inputrow">
+      <textarea id="q" rows="1" placeholder="اكتب اللي محتاجه… مثال: اكتب لي خبر قصير عن أسعار الذهب في مصر النهاردة"></textarea>
+      <button id="send" aria-label="أرسل">↑</button>
+    </div>
+    <div class="subrow">
+      <button id="stop" hidden>■ إيقاف</button>
+      <span id="status"></span>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <h3 id="setTitle">الإعدادات</h3>
+    <p class="hint">المفاتيح بتتحفظ في متصفح جهازك بس (localStorage). مش بتتبعت لأي سيرفر، ومش موجودة في كود الصفحة.</p>
+
+    <label class="f" for="geminiKey">مفتاح Gemini <small>(مطلوب)</small></label>
+    <div class="field">
+      <input id="geminiKey" type="password" placeholder="AIza..." autocomplete="off" spellcheck="false" dir="ltr">
+      <button class="eye" data-eye="geminiKey" aria-label="إظهار">👁</button>
+    </div>
+
+    <label class="f" for="openaiKey">مفتاح OpenAI <small>(اختياري — بيخلي ChatGPT ينضم كمراجع إضافي)</small></label>
+    <div class="field">
+      <input id="openaiKey" type="password" placeholder="sk-..." autocomplete="off" spellcheck="false" dir="ltr">
+      <button class="eye" data-eye="openaiKey" aria-label="إظهار">👁</button>
+    </div>
+
+    <div class="note">
+      <b>من فين تجيب مفتاح Gemini؟</b><br>
+      افتح <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> بنفس حساب Google، واعمل مفتاح جديد، وانقله هنا.
+      <br><br>
+      المفتاح بيفضل على جهازك؛ لو مسحت بيانات المتصفح هتحتاج تلصقه تاني.
+    </div>
+
+    <div class="acts">
+      <button class="btn primary" id="saveKeys">حفظ</button>
+      <button class="btn ghost" id="clearKeys">مسح المفاتيح</button>
+      <button class="btn ghost" id="closeSet">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span id="toastText">تم النسخ</span></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var LS_G = "arbah.geminiKey.v1";
+  var LS_O = "arbah.openaiKey.v1";
+  var LS_M = "arbah.geminiModel.v1";
+
+  var $ = function(id){ return document.getElementById(id); };
+  var room = $("room");
+  var qEl = $("q");
+  var sendBtn = $("send");
+  var stopBtn = $("stop");
+  var statusEl = $("status");
+  var overlay = $("overlay");
+  var toastEl = $("toast");
+  var toastText = $("toastText");
+
+  var ROLE = {
+    researcher: { name:"الباحث",   color:"#3d6ce0", letter:"ب", tag:"بيجمع المهم" },
+    writer:     { name:"الكاتب",   color:"#8a5cf6", letter:"ك", tag:"بيكتب المسودة" },
+    critic:     { name:"الناقد",   color:"#f0b429", letter:"ن", tag:"بيراجع ويصطاد" },
+    openai:     { name:"ChatGPT",  color:"#10a37f", letter:"G", tag:"مراجع إضافي" },
+    editor:     { name:"المحرر",   color:"#25c07a", letter:"م", tag:"بيطلع النهائي" }
+  };
+
+  var STAGES = [
+    { key:"researcher", title:"مرحلة ١ — البحث",   sub:"تحليل الطلب وجمع اللي محتاجه الفريق" },
+    { key:"writer",     title:"مرحلة ٢ — الكتابة", sub:"مسودة أولى كاملة" },
+    { key:"critic",     title:"مرحلة ٣ — المراجعة",sub:"نقد المسودة وتحديد اللي يتصلح" },
+    { key:"editor",     title:"مرحلة ٤ — التحرير", sub:"النسخة النهائية" }
+  ];
+
+  var state = {
+    geminiKey: localStorage.getItem(LS_G) || "",
+    openaiKey: localStorage.getItem(LS_O) || "",
+    model: localStorage.getItem(LS_M) || "",
+    running: false,
+    aborter: null,
+    lastFinal: ""
+  };
+
+  /* ---------- helpers ---------- */
+  function esc(s){
+    return String(s == null ? "" : s)
+      .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+  function toast(msg){
+    toastText.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function(){ toastEl.classList.remove("show"); }, 2200);
+  }
+  function scrollDown(){
+    try{ window.scrollTo({ top: document.body.scrollHeight, behavior:"smooth" }); }catch(e){ window.scrollTo(0, document.body.scrollHeight); }
+  }
+  function autoGrow(){
+    qEl.style.height = "auto";
+    qEl.style.height = Math.min(qEl.scrollHeight, 130) + "px";
+  }
+
+  /* ---------- team chips ---------- */
+  (function chips(){
+    var wrap = $("teamChips");
+    ["researcher","writer","critic","editor"].forEach(function(k){
+      var r = ROLE[k];
+      var el = document.createElement("div");
+      el.className = "chip";
+      el.innerHTML = '<span class="dot" style="background:'+r.color+'">'+r.letter+'</span>'+r.name;
+      wrap.appendChild(el);
+    });
+  })();
+
+  /* ---------- cards ---------- */
+  function addCard(opts){
+    var card = document.createElement("section");
+    card.className = "card" + (opts.cls ? " " + opts.cls : "");
+    var r = opts.role ? ROLE[opts.role] : null;
+    var avatar = r
+      ? '<span class="avatar" style="background:'+r.color+'">'+r.letter+'</span>'
+      : '<span class="avatar" style="background:#2b3557">أ</span>';
+    card.innerHTML =
+      '<div class="chead">'+avatar+
+        '<div class="who"><b>'+esc(opts.name)+'</b><span>'+esc(opts.sub||"")+'</span></div>'+
+        '<span class="state">'+(opts.state||"في الانتظار")+'</span>'+
+      '</div>'+
+      '<div class="body muted">'+(opts.placeholder||"")+'</div>';
+    room.appendChild(card);
+    scrollDown();
+    return {
+      el: card,
+      stateEl: card.querySelector(".state"),
+      bodyEl: card.querySelector(".body"),
+      setState: function(text, cls){
+        this.stateEl.textContent = text;
+        this.stateEl.className = "state" + (cls ? " " + cls : "");
+      },
+      setBody: function(text, muted){
+        this.bodyEl.textContent = text;
+        this.bodyEl.className = "body" + (muted ? " muted" : "");
+        scrollDown();
+      },
+      setThinking: function(){
+        this.bodyEl.className = "body";
+        this.bodyEl.innerHTML = '<span class="thinking"><i></i><i></i><i></i></span>';
+      }
+    };
+  }
+
+  /* ---------- errors ---------- */
+  function arabicError(kind, detail){
+    var map = {
+      nokey:      "مفيش مفتاح Gemini محفوظ. افتح الإعدادات ⚙ والصق المفتاح الأول.",
+      badkey:     "مفتاح Gemini مش مقبول. اتأكد إنه متنسخ كامل وصحيح، أو اعمل مفتاح جديد من Google AI Studio.",
+      forbidden:  "المفتاح مش مسموح له بالاستخدام ده. جرّب مفتاح تاني من نفس الحساب.",
+      quota:      "خلصت حصة الاستخدام المجانية للمفتاح ده دلوقتي. استنى شوية (غالبًا بيتجدد تاني يوم) أو استخدم مفتاح تاني.",
+      notfound:   "الموديل مش متاح للمفتاح ده. جرّب تاني بعد شوية أو غيّر المفتاح.",
+      network:    "مفيش اتصال بالسيرفر. اتأكد من الإنترنت وجرّب تاني.",
+      blocked:    "جوجل رفضت توليد الرد (فلتر المحتوى). جرّب تصيغ الطلب بشكل تاني.",
+      empty:      "السيرفر رجّع رد فاضي. جرّب تاني.",
+      stopped:    "تم الإيقاف بطلب منك.",
+      server:     "سيرفر Gemini مش متاح دلوقتي. جرّب تاني بعد لحظات.",
+      openai:     "تعذّر انضمام ChatGPT — الفريق كمّل من غيره."
+    };
+    return (map[kind] || "حصل خطأ غير متوقع.") + (detail ? "\n(" + detail + ")" : "");
+  }
+
+  function classify(err){
+    if(err && err.__kind) return err;
+    return { __kind:"network", detail:(err && err.message) || String(err) };
+  }
+
+  function makeErr(kind, detail){ var e = new Error(kind); e.__kind = kind; e.detail = detail || ""; return e; }
+
+  /* ---------- Gemini call ---------- */
+  var MODELS = ["gemini-2.5-flash","gemini-2.0-flash","gemini-2.5-flash-lite","gemini-flash-latest"];
+
+  async function callGemini(systemPrompt, userPrompt, signal){
+    if(!state.geminiKey) throw makeErr("nokey");
+    var order = state.model ? [state.model].concat(MODELS.filter(function(m){return m!==state.model;})) : MODELS.slice();
+    var lastErr = null;
+
+    for(var i=0;i<order.length;i++){
+      var model = order[i];
+      var url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent";
+      function buildBody(thinking){
+        var cfg = { temperature: 0.75, maxOutputTokens: 4096, topP: 0.95 };
+        if(thinking) cfg.thinkingConfig = { thinkingBudget: 0 };
+        return {
+          systemInstruction: { parts:[{ text: systemPrompt }] },
+          contents: [{ role:"user", parts:[{ text: userPrompt }] }],
+          generationConfig: cfg
+        };
+      }
+      var wantsThinking = /gemini-(2\.[5-9]|[3-9])/.test(model);
+
+      async function post(withThinking){
+        try{
+          return await fetch(url, {
+            method:"POST",
+            headers:{ "Content-Type":"application/json", "x-goog-api-key": state.geminiKey },
+            body: JSON.stringify(buildBody(withThinking)),
+            signal: signal
+          });
+        }catch(e){
+          if(e && e.name === "AbortError") throw makeErr("stopped");
+          throw makeErr("network", (e && e.message) || "");
+        }
+      }
+
+      var res = await post(wantsThinking);
+      if(!res.ok && wantsThinking && res.status === 400){
+        var probe = null;
+        try{ probe = await res.clone().json(); }catch(e){}
+        var pm = (probe && probe.error && probe.error.message) || "";
+        if(/thinking/i.test(pm)) res = await post(false);
+      }
+
+      if(res.ok){
+        var data = await res.json();
+        state.model = model;
+        try{ localStorage.setItem(LS_M, model); }catch(e){}
+        var cand = (data.candidates && data.candidates[0]) || null;
+        if(!cand){
+          var reason = (data.promptFeedback && data.promptFeedback.blockReason) || "";
+          throw makeErr("blocked", reason);
+        }
+        var parts = (cand.content && cand.content.parts) || [];
+        var text = parts.map(function(p){ return p.text || ""; }).join("").trim();
+        if(!text) throw makeErr("empty", (cand.finishReason || ""));
+        return text;
+      }
+
+      var info = null;
+      try{ info = await res.json(); }catch(e){ info = null; }
+      var apiErr = (info && info.error) || {};
+      var st = apiErr.status || "";
+      var msg = apiErr.message || ("HTTP " + res.status);
+      lastErr = { status: res.status, st: st, msg: msg, model: model };
+
+      // model not available -> try next model
+      if(res.status === 404){ continue; }
+      if(res.status === 400 && /API key not valid|API_KEY_INVALID/i.test(msg)) throw makeErr("badkey", msg);
+      if(res.status === 400 && /not found|not supported/i.test(msg)){ continue; }
+      if(res.status === 401 || res.status === 403){
+        if(/API key not valid|API_KEY_INVALID/i.test(msg)) throw makeErr("badkey", msg);
+        throw makeErr("forbidden", st || msg);
+      }
+      if(res.status === 429) throw makeErr("quota", st || msg);
+      if(res.status === 400) throw makeErr("badkey", msg);
+      if(res.status >= 500) throw makeErr("server", "HTTP " + res.status);
+      throw makeErr("server", st || msg);
+    }
+    throw makeErr("notfound", (lastErr && lastErr.msg) || "");
+  }
+
+  /* ---------- OpenAI call ---------- */
+  async function callOpenAI(systemPrompt, userPrompt, signal){
+    var res;
+    try{
+      res = await fetch("https://api.openai.com/v1/chat/completions", {
+        method:"POST",
+        headers:{ "Content-Type":"application/json", "Authorization":"Bearer " + state.openaiKey },
+        body: JSON.stringify({
+          model: "gpt-4o-mini",
+          temperature: 0.4,
+          max_tokens: 900,
+          messages:[
+            { role:"system", content: systemPrompt },
+            { role:"user", content: userPrompt }
+          ]
+        }),
+        signal: signal
+      });
+    }catch(e){
+      if(e && e.name === "AbortError") throw makeErr("stopped");
+      throw makeErr("openai", (e && e.message) || "network");
+    }
+    if(!res.ok){
+      var m = "HTTP " + res.status;
+      try{ var j = await res.json(); if(j && j.error && j.error.message) m = j.error.message; }catch(e){}
+      throw makeErr("openai", m);
+    }
+    var data = await res.json();
+    var t = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || "";
+    if(!t.trim()) throw makeErr("openai", "empty");
+    return t.trim();
+  }
+
+  /* ---------- prompts ---------- */
+  function sysResearch(){
+    return [
+      "أنت «الباحث» في فريق من أربعة مساعدين يعملون على طلب واحد بالترتيب: باحث، كاتب، ناقد، محرر.",
+      "مهمتك أنت فقط: تجهيز الأرضية للكاتب. حلّل طلب المستخدم واستخرج:",
+      "١) المطلوب بالضبط (النوع، الطول، الجمهور، النبرة).",
+      "٢) الحقائق والزوايا المهمة اللي لازم تدخل في الإجابة.",
+      "٣) أي معلومات ناقصة أو افتراضات لازم تتوضح.",
+      "٤) شكل الإجابة الأنسب.",
+      "اكتب بالعربية في نقاط قصيرة عملية. لا تكتب الإجابة النهائية ولا مسودة. لا تخترع أرقامًا أو مصادر أو أسماء لم تُذكر؛ لو محتاج معلومة حديثة قول إنها تحتاج تأكيد.",
+      "خليك مختصر ومباشر: أقل من ٢٥٠ كلمة."
+    ].join("\n");
+  }
+  function sysWriter(){
+    return [
+      "أنت «الكاتب» في فريق من أربعة مساعدين: باحث، كاتب، ناقد، محرر.",
+      "اكتب مسودة أولى كاملة للجواب المطلوب، اعتمادًا على طلب المستخدم وملاحظات الباحث.",
+      "اكتب بعربية واضحة وسليمة، منظمة بعناوين أو نقاط لو الموضوع يحتاج، وبالنبرة والشكل اللي يناسب الطلب.",
+      "المسودة لازم تكون قابلة للاستخدام مباشرة، مش مخطط. متكتبش تعليقات عن نفسك ولا عن العملية.",
+      "لو الباحث قال إن فيه معلومات ناقصة، تعامل معاها بحكمة من غير اختراع حقائق."
+    ].join("\n");
+  }
+  function sysCritic(){
+    return [
+      "أنت «الناقد» في فريق من أربعة مساعدين: باحث، كاتب، ناقد، محرر.",
+      "راجع مسودة الكاتب بصرامة وحدد المشاكل الحقيقية فقط:",
+      "أخطاء معلوماتية أو تناقض، معلومات ناقصة مهمة، ضعف في التنظيم أو الوضوح، حشو أو طول زائد، ونبرة مش مناسبة.",
+      "اكتب ملاحظات محددة وقابلة للتنفيذ، كل واحدة تقول إيه المشكلة وإزاي تتصلح. لا تعيد كتابة النص ولا تلخصه.",
+      "لو المسودة كويسة، قول إنها كويسة واذكر التحسينات الصغيرة الباقية. أقل من ٢٥٠ كلمة."
+    ].join("\n");
+  }
+  function sysEditor(){
+    return [
+      "أنت «المحرر» في فريق من أربعة مساعدين، وأنت آخر مرحلة.",
+      "استلمت طلب المستخدم، ملاحظات الباحث، مسودة الكاتب، ونقد الناقد (وربما ملاحظات مراجع إضافي).",
+      "أنتج النسخة النهائية: صحّح الأخطاء، عالج كل ملاحظة نقدية مهمة، نظّم النص، واشحنه.",
+      "أخرج النص النهائي فقط، جاهزًا للنسخ والنشر كما هو: بدون مقدمة، بدون «إليك»، بدون تعليق على التعديلات، وبدون ذكر الفريق.",
+      "لو النص النهائي هيبقى أنسب كخبر أو منشور، اكتبه بالشكل النهائي اللي يتنشر."
+    ].join("\n");
+  }
+  function sysOpenAI(){
+    return [
+      "You are an extra reviewer on a four-role writing team (researcher, writer, critic, editor).",
+      "Review the draft below for factual errors, missing angles, weak structure and unclear Arabic.",
+      "Write 3-6 short, specific, actionable notes in Arabic (Egyptian-friendly, concise). Do not rewrite the draft."
+    ].join("\n");
+  }
+
+  function buildPrompt(step, ctx){
+    var p = "طلب المستخدم:\n" + ctx.request + "\n";
+    if(step === "writer"){
+      p += "\nملاحظات الباحث:\n" + ctx.research + "\n";
+    } else if(step === "critic"){
+      p += "\nملاحظات الباحث:\n" + ctx.research + "\n\nمسودة الكاتب:\n" + ctx.draft + "\n";
+    } else if(step === "openai"){
+      p += "\nمسودة الكاتب:\n" + ctx.draft + "\n";
+    } else if(step === "editor"){
+      p += "\nملاحظات الباحث:\n" + ctx.research + "\n\nمسودة الكاتب:\n" + ctx.draft + "\n\nنقد الناقد:\n" + ctx.critique + "\n";
+      if(ctx.extra) p += "\nملاحظات مراجع إضافي (ChatGPT):\n" + ctx.extra + "\n";
+    }
+    return p;
+  }
+
+  /* ---------- run ---------- */
+  async function run(request){
+    if(state.running) return;
+    if(!state.geminiKey){
+      openSettings();
+      setStatus("لازم مفتاح Gemini الأول");
+      toast("افتح الإعدادات والصق مفتاح Gemini");
+      return;
+    }
+
+    state.running = true;
+    state.aborter = new AbortController();
+    var signal = state.aborter.signal;
+
+    sendBtn.disabled = true;
+    stopBtn.hidden = false;
+    setStatus("الفريق شغال…");
+
+    var intro = $("intro");
+    if(intro) intro.remove();
+
+    var userCard = addCard({ name:"طلبك", sub:"الرسالة اللي بعتها", cls:"user", state:"تم الإرسال", stateCls:"" });
+    userCard.setBody(request, false);
+    userCard.setState("تم الإرسال", "ok");
+
+    var ctx = { request: request, research:"", draft:"", critique:"", extra:"" };
+    var finalCard = null;
+
+    try{
+      // 1 researcher
+      var c1 = stageCard(STAGES[0]);
+      ctx.research = await step(c1, sysResearch(), buildPrompt("researcher", ctx), signal, "تم البحث");
+      // 2 writer
+      var c2 = stageCard(STAGES[1]);
+      ctx.draft = await step(c2, sysWriter(), buildPrompt("writer", ctx), signal, "تمت المسودة");
+      // 3 critic
+      var c3 = stageCard(STAGES[2]);
+      ctx.critique = await step(c3, sysCritic(), buildPrompt("critic", ctx), signal, "تمت المراجعة");
+      // 3b optional openai
+      if(state.openaiKey){
+        var c3b = addCard({ role:"openai", name:ROLE.openai.name, sub:ROLE.openai.tag, state:"بيشارك…" });
+        c3b.setState("بيشارك…","run"); c3b.setThinking();
+        try{
+          ctx.extra = await callOpenAI(sysOpenAI(), buildPrompt("openai", ctx), signal);
+          c3b.setBody(ctx.extra, false);
+          c3b.setState("تم","ok");
+        }catch(e){
+          if(e && e.__kind === "stopped") throw e;
+          c3b.setBody("تعذّر انضمام ChatGPT في اللفة دي، والفريق كمّل من غيره.", true);
+          c3b.setState("اتخطى","no");
+        }
+      }
+      // 4 editor
+      var c4 = stageCard(STAGES[3]);
+      var finalText = await step(c4, sysEditor(), buildPrompt("editor", ctx), signal, "جاهز");
+      c4.el.classList.add("final");
+      state.lastFinal = finalText;
+      var acts = document.createElement("div");
+      acts.className = "acts";
+      acts.innerHTML = '<button class="btn green" id="copyFinal">⧉ انسخ النتيجة</button>' +
+                       '<button class="btn ghost" id="newRun">طلب جديد</button>';
+      c4.el.appendChild(acts);
+      finalCard = c4;
+      acts.querySelector("#copyFinal").addEventListener("click", function(){ copyText(finalText); });
+      acts.querySelector("#newRun").addEventListener("click", function(){ resetRoom(); });
+      setStatus("خلصت ✔");
+      scrollDown();
+    }catch(e){
+      var err = classify(e);
+      var kind = err.__kind;
+      if(kind === "stopped"){
+        setStatus("اتوقف");
+      }else{
+        var ec = addCard({ name:"مشكلة", sub:"الفريق وقف", cls:"err", state:"وقف","stateCls":"no" });
+        ec.setBody(arabicError(kind, err.detail || (err.message !== kind ? err.message : "")), false);
+        ec.setState("وقف","no");
+        var acts2 = document.createElement("div");
+        acts2.className = "acts";
+        acts2.innerHTML = '<button class="btn primary" id="retry">جرّب تاني</button>' +
+                          '<button class="btn ghost" id="openSet2">الإعدادات</button>';
+        ec.el.appendChild(acts2);
+        acts2.querySelector("#retry").addEventListener("click", function(){ ec.el.remove(); run(request); });
+        acts2.querySelector("#openSet2").addEventListener("click", openSettings);
+        setStatus("حصل خطأ");
+      }
+    }finally{
+      state.running = false;
+      state.aborter = null;
+      sendBtn.disabled = false;
+      stopBtn.hidden = true;
+    }
+
+    function stageCard(st){
+      var r = ROLE[st.key];
+      var c = addCard({ role:st.key, name:r.name, sub:st.title.replace(/^.*—\s*/,"") , state:"بيشتغل…" });
+      c.setState("بيشتغل…","run");
+      c.setThinking();
+      return c;
+    }
+
+    async function step(card, systemPrompt, userPrompt, sig, doneLabel){
+      var text = await callGemini(systemPrompt, userPrompt, sig);
+      card.setBody(text, false);
+      card.setState(doneLabel, "ok");
+      return text;
+    }
+  }
+
+  function setStatus(t){ statusEl.textContent = t || ""; }
+
+  async function copyText(t){
+    try{
+      await navigator.clipboard.writeText(t);
+      toast("تم النسخ");
+    }catch(e){
+      var ta = document.createElement("textarea");
+      ta.value = t;
+      ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try{ document.execCommand("copy"); toast("تم النسخ"); }
+      catch(err){ toast("مش قادر أنسخ — حدد النص وانسخه يدوي"); }
+      document.body.removeChild(ta);
+    }
+  }
+
+  function resetRoom(){
+    var cards = room.querySelectorAll(".card");
+    for(var i=0;i<cards.length;i++) cards[i].remove();
+    if(!$("intro")){
+      var s = document.createElement("section");
+      s.className = "intro"; s.id = "intro";
+      s.innerHTML = '<h2>اكتب طلبك مرة واحدة</h2><p>الفريق هيشتغل على طلبك بالترتيب: الباحث يجمع المهم، الكاتب يكتب المسودة، الناقد يراجع ويصطاد الأخطاء، والمحرر يطلع النسخة النهائية. كل خطوة هتظهر هنا لوحدها.</p><div class="team" id="teamChips"></div>';
+      room.insertBefore(s, room.firstChild);
+      ["researcher","writer","critic","editor"].forEach(function(k){
+        var r = ROLE[k];
+        var el = document.createElement("div");
+        el.className = "chip";
+        el.innerHTML = '<span class="dot" style="background:'+r.color+'">'+r.letter+'</span>'+r.name;
+        s.querySelector("#teamChips").appendChild(el);
+      });
+    }
+    qEl.value = ""; autoGrow();
+    setStatus("");
+    state.lastFinal = "";
+    qEl.focus();
+  }
+
+  /* ---------- settings ---------- */
+  function openSettings(){
+    $("geminiKey").value = state.geminiKey;
+    $("openaiKey").value = state.openaiKey;
+    overlay.classList.add("open");
+  }
+  function closeSettings(){ overlay.classList.remove("open"); }
+
+  $("settingsBtn").addEventListener("click", openSettings);
+  $("closeSet").addEventListener("click", closeSettings);
+  overlay.addEventListener("click", function(e){ if(e.target === overlay) closeSettings(); });
+
+  $("saveKeys").addEventListener("click", function(){
+    var g = $("geminiKey").value.trim();
+    var o = $("openaiKey").value.trim();
+    state.geminiKey = g;
+    state.openaiKey = o;
+    try{
+      if(g) localStorage.setItem(LS_G, g); else localStorage.removeItem(LS_G);
+      if(o) localStorage.setItem(LS_O, o); else localStorage.removeItem(LS_O);
+    }catch(e){
+      toast("المتصفح مش مسموح له بالتخزين");
+    }
+    closeSettings();
+    toast(g ? "تم حفظ المفاتيح على جهازك" : "اتحفظ — من غير مفتاح Gemini");
+  });
+
+  $("clearKeys").addEventListener("click", function(){
+    state.geminiKey = ""; state.openaiKey = "";
+    $("geminiKey").value = ""; $("openaiKey").value = "";
+    try{ localStorage.removeItem(LS_G); localStorage.removeItem(LS_O); }catch(e){}
+    toast("تم مسح المفاتيح");
+  });
+
+  var eyes = document.querySelectorAll("[data-eye]");
+  for(var i=0;i<eyes.length;i++){
+    eyes[i].addEventListener("click", function(){
+      var inp = $(this.getAttribute("data-eye"));
+      inp.type = inp.type === "password" ? "text" : "password";
+      this.textContent = inp.type === "password" ? "👁" : "🙈";
+    });
+  }
+
+  /* ---------- composer ---------- */
+  qEl.addEventListener("input", autoGrow);
+  qEl.addEventListener("keydown", function(e){
+    if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); submit(); }
+  });
+  sendBtn.addEventListener("click", submit);
+  stopBtn.addEventListener("click", function(){
+    if(state.aborter){ try{ state.aborter.abort(); }catch(e){} }
+  });
+
+  function submit(){
+    var v = qEl.value.trim();
+    if(!v){ qEl.focus(); return; }
+    if(state.running) return;
+    if(!state.geminiKey){ openSettings(); toast("الصق مفتاح Gemini الأول"); return; }
+    qEl.value = ""; autoGrow();
+    if(state.lastFinal) resetRoom();
+    run(v);
+  }
+
+  /* init */
+  if(!state.geminiKey){
+    setTimeout(function(){
+      setStatus("ابدأ بمفتاح Gemini من الإعدادات ⚙");
+    }, 400);
+  } else {
+    setStatus("جاهز");
+  }
+})();
+</script>
+</body>
+</html>
