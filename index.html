@@ -468,8 +468,8 @@
 
     async function oneModel(model, thinking){
       var url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent";
+      // ملاحظة: بعض الموديلات بترفض إعدادات التفكير، فبنبعتها بدون أي إعدادات إضافية
       var cfg = { temperature: 0.75, maxOutputTokens: 4096, topP: 0.95 };
-      if(thinking) cfg.thinkingConfig = { thinkingBudget: 0 };
 
       var local = new AbortController();
       var timedOut = false;
