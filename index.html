@@ -419,7 +419,8 @@
       blocked:    "جوجل رفضت توليد الرد (فلتر المحتوى). جرّب تصيغ الطلب بشكل تاني.",
       empty:      "السيرفر رجّع رد فاضي. جرّب تاني.",
       stopped:    "تم الإيقاف بطلب منك.",
-      server:     "سيرفر Gemini مش متاح دلوقتي. جرّب تاني بعد لحظات.",
+      server:     "سيرفر Gemini مشغول دلوقتي. جرّب تاني بعد لحظات.",
+      slow:       "الخدمة بطيئة جدًا دلوقتي ومردّتش في الوقت المسموح. جرّب تاني بعد لحظات.",
       openai:     "تعذّر انضمام ChatGPT — الفريق كمّل من غيره."
     };
     return (map[kind] || "حصل خطأ غير متوقع.") + (detail ? "\n(" + detail + ")" : "");
@@ -435,7 +436,7 @@
   /* ---------- Gemini call ---------- */
   // ترتيب الموديلات: المتاح على الخطة المجانية والأسرع الأول، ولو واحد منهم مشغول بنجرّب اللي بعده
   var CHAIN = ["gemini-3.5-flash-lite","gemini-flash-lite-latest","gemini-3.5-flash","gemini-flash-latest"];
-  var STEP_TIMEOUT_MS = 45000;
+  var STEP_TIMEOUT_MS = 30000;
 
   async function callGemini(systemPrompt, userPrompt, signal, preferred){
     if(!state.geminiKey) throw makeErr("nokey");
@@ -443,7 +444,7 @@
     if(preferred && CHAIN.indexOf(preferred) < 0) order.push(preferred);
     for(var c=0;c<CHAIN.length;c++){ if(order.indexOf(CHAIN[c])<0) order.push(CHAIN[c]); }
 
-    var sawQuota = false, sawServer = "", lastMsg = "";
+    var sawQuota = false, sawServer = "", sawTimeout = false, lastMsg = "";
 
     for(var i=0;i<order.length;i++){
       var model = order[i];
@@ -457,9 +458,11 @@
       if(attempt.fatal) throw attempt.fatal;
       if(attempt.quota) sawQuota = true;
       if(attempt.server) sawServer = attempt.msg;
+      if(attempt.timeout) sawTimeout = true;
       if(attempt.msg) lastMsg = attempt.msg;
     }
     if(sawQuota) throw makeErr("quota", "");
+    if(sawTimeout) throw makeErr("slow", "");
     if(sawServer) throw makeErr("server", sawServer);
     throw makeErr("notfound", lastMsg);
 
@@ -490,7 +493,7 @@
         clearTimeout(timer);
         if(signal) signal.removeEventListener("abort", onOuter);
         if(signal && signal.aborted) throw makeErr("stopped");
-        if(timedOut) return { msg:"timeout" };
+        if(timedOut) return { timeout:true, msg:"timeout" };
         throw makeErr("network", (e && e.message) || "");
       }
       clearTimeout(timer);
@@ -698,6 +701,7 @@
       setStatus("خلصت ✔");
       scrollDown();
     }catch(e){
+      if(state.activeCard){ try{ state.activeCard.setState("وقف","no"); }catch(x){} state.activeCard = null; }
       var err = classify(e);
       var kind = err.__kind;
       if(kind === "stopped"){
@@ -726,12 +730,14 @@
       var r = ROLE[st.key];
       var c = addCard({ role:st.key, name:r.name, sub:st.title.replace(/^.*—\s*/,"") , state:"بيشتغل…" });
       c.startClock("بيشتغل…");
+      state.activeCard = c;
       c.setThinking();
       return c;
     }
 
     async function step(card, systemPrompt, userPrompt, sig, doneLabel, preferred){
       var text = await callGemini(systemPrompt, userPrompt, sig, preferred);
+      state.activeCard = null;
       card.setBody(text, false);
       card.setState(doneLabel, "ok");
       return text;
