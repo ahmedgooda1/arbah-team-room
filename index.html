@@ -237,7 +237,7 @@
 <div class="composer">
   <div class="cwrap">
     <div class="inputrow">
-      <textarea id="q" rows="1" placeholder="اكتب اللي محتاجه… مثال: اكتب لي خبر قصير عن أسعار الذهب في مصر النهاردة"></textarea>
+      <textarea id="q" rows="1" placeholder="اكتب طلبك هنا…"></textarea>
       <button id="send" aria-label="أرسل">↑</button>
     </div>
     <div class="subrow">
@@ -416,85 +416,105 @@
   function makeErr(kind, detail){ var e = new Error(kind); e.__kind = kind; e.detail = detail || ""; return e; }
 
   /* ---------- Gemini call ---------- */
-  var MODELS = ["gemini-2.5-flash","gemini-2.0-flash","gemini-2.5-flash-lite","gemini-flash-latest"];
+  // ترتيب الموديلات: المتاح على الخطة المجانية والأسرع الأول، ولو واحد منهم مشغول بنجرّب اللي بعده
+  var CHAIN = ["gemini-3.5-flash-lite","gemini-flash-latest","gemini-2.5-flash-lite","gemini-3.5-flash"];
+  var STEP_TIMEOUT_MS = 70000;
 
-  async function callGemini(systemPrompt, userPrompt, signal){
+  async function callGemini(systemPrompt, userPrompt, signal, preferred){
     if(!state.geminiKey) throw makeErr("nokey");
-    var order = state.model ? [state.model].concat(MODELS.filter(function(m){return m!==state.model;})) : MODELS.slice();
-    var lastErr = null;
+    var order = [];
+    if(preferred && CHAIN.indexOf(preferred) < 0) order.push(preferred);
+    for(var c=0;c<CHAIN.length;c++){ if(order.indexOf(CHAIN[c])<0) order.push(CHAIN[c]); }
+
+    var sawQuota = false, sawServer = "", lastMsg = "";
 
     for(var i=0;i<order.length;i++){
       var model = order[i];
+      var attempt = await oneModel(model, true);
+      if(attempt.retryNoThinking) attempt = await oneModel(model, false);
+      if(attempt.ok){
+        state.model = model;
+        try{ localStorage.setItem(LS_M, model); }catch(e){}
+        return attempt.text;
+      }
+      if(attempt.fatal) throw attempt.fatal;
+      if(attempt.quota) sawQuota = true;
+      if(attempt.server) sawServer = attempt.msg;
+      if(attempt.msg) lastMsg = attempt.msg;
+    }
+    if(sawQuota) throw makeErr("quota", "");
+    if(sawServer) throw makeErr("server", sawServer);
+    throw makeErr("notfound", lastMsg);
+
+    async function oneModel(model, thinking){
       var url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent";
-      function buildBody(thinking){
-        var cfg = { temperature: 0.75, maxOutputTokens: 4096, topP: 0.95 };
-        if(thinking) cfg.thinkingConfig = { thinkingBudget: 0 };
-        return {
-          systemInstruction: { parts:[{ text: systemPrompt }] },
-          contents: [{ role:"user", parts:[{ text: userPrompt }] }],
-          generationConfig: cfg
-        };
-      }
-      var wantsThinking = /gemini-(2\.[5-9]|[3-9])/.test(model);
+      var cfg = { temperature: 0.75, maxOutputTokens: 4096, topP: 0.95 };
+      if(thinking) cfg.thinkingConfig = { thinkingBudget: 0 };
 
-      async function post(withThinking){
-        try{
-          return await fetch(url, {
-            method:"POST",
-            headers:{ "Content-Type":"application/json", "x-goog-api-key": state.geminiKey },
-            body: JSON.stringify(buildBody(withThinking)),
-            signal: signal
-          });
-        }catch(e){
-          if(e && e.name === "AbortError") throw makeErr("stopped");
-          throw makeErr("network", (e && e.message) || "");
-        }
-      }
+      var local = new AbortController();
+      var timedOut = false;
+      var timer = setTimeout(function(){ timedOut = true; try{ local.abort(); }catch(e){} }, STEP_TIMEOUT_MS);
+      function onOuter(){ try{ local.abort(); }catch(e){} }
+      if(signal) signal.addEventListener("abort", onOuter);
 
-      var res = await post(wantsThinking);
-      if(!res.ok && wantsThinking && res.status === 400){
-        var probe = null;
-        try{ probe = await res.clone().json(); }catch(e){}
-        var pm = (probe && probe.error && probe.error.message) || "";
-        if(/thinking/i.test(pm)) res = await post(false);
+      var res;
+      try{
+        res = await fetch(url, {
+          method:"POST",
+          headers:{ "Content-Type":"application/json", "x-goog-api-key": state.geminiKey },
+          body: JSON.stringify({
+            systemInstruction: { parts:[{ text: systemPrompt }] },
+            contents: [{ role:"user", parts:[{ text: userPrompt }] }],
+            generationConfig: cfg
+          }),
+          signal: local.signal
+        });
+      }catch(e){
+        clearTimeout(timer);
+        if(signal) signal.removeEventListener("abort", onOuter);
+        if(signal && signal.aborted) throw makeErr("stopped");
+        if(timedOut) return { msg:"timeout" };
+        throw makeErr("network", (e && e.message) || "");
       }
+      clearTimeout(timer);
+      if(signal) signal.removeEventListener("abort", onOuter);
 
       if(res.ok){
         var data = await res.json();
-        state.model = model;
-        try{ localStorage.setItem(LS_M, model); }catch(e){}
         var cand = (data.candidates && data.candidates[0]) || null;
         if(!cand){
           var reason = (data.promptFeedback && data.promptFeedback.blockReason) || "";
-          throw makeErr("blocked", reason);
+          if(reason) return { fatal: makeErr("blocked", reason) };
+          return { msg: "no candidate" };
         }
         var parts = (cand.content && cand.content.parts) || [];
         var text = parts.map(function(p){ return p.text || ""; }).join("").trim();
-        if(!text) throw makeErr("empty", (cand.finishReason || ""));
-        return text;
+        if(!text){
+          if(cand.finishReason === "MAX_TOKENS") return { msg: "MAX_TOKENS" };
+          return { fatal: makeErr("empty", cand.finishReason || "") };
+        }
+        return { ok:true, text:text };
       }
 
       var info = null;
-      try{ info = await res.json(); }catch(e){ info = null; }
+      try{ info = await res.clone().json(); }catch(e){ info = null; }
       var apiErr = (info && info.error) || {};
       var st = apiErr.status || "";
       var msg = apiErr.message || ("HTTP " + res.status);
-      lastErr = { status: res.status, st: st, msg: msg, model: model };
 
-      // model not available -> try next model
-      if(res.status === 404){ continue; }
-      if(res.status === 400 && /API key not valid|API_KEY_INVALID/i.test(msg)) throw makeErr("badkey", msg);
-      if(res.status === 400 && /not found|not supported/i.test(msg)){ continue; }
-      if(res.status === 401 || res.status === 403){
-        if(/API key not valid|API_KEY_INVALID/i.test(msg)) throw makeErr("badkey", msg);
-        throw makeErr("forbidden", st || msg);
+      if(res.status === 400){
+        if(/API key not valid|API_KEY_INVALID|invalid api key/i.test(msg)) return { fatal: makeErr("badkey", msg) };
+        if(thinking && /thinking/i.test(msg)) return { retryNoThinking:true, msg: msg };
+        return { msg: msg };
       }
-      if(res.status === 429) throw makeErr("quota", st || msg);
-      if(res.status === 400) throw makeErr("badkey", msg);
-      if(res.status >= 500) throw makeErr("server", "HTTP " + res.status);
-      throw makeErr("server", st || msg);
+      if(res.status === 401 || res.status === 403){
+        if(/key/i.test(msg)) return { fatal: makeErr("badkey", msg) };
+        return { fatal: makeErr("forbidden", st || msg) };
+      }
+      if(res.status === 429) return { quota:true, msg: msg };
+      if(res.status >= 500) return { server:true, msg: "HTTP " + res.status };
+      return { msg: msg };
     }
-    throw makeErr("notfound", (lastErr && lastErr.msg) || "");
   }
 
   /* ---------- OpenAI call ---------- */
@@ -693,8 +713,8 @@
       return c;
     }
 
-    async function step(card, systemPrompt, userPrompt, sig, doneLabel){
-      var text = await callGemini(systemPrompt, userPrompt, sig);
+    async function step(card, systemPrompt, userPrompt, sig, doneLabel, preferred){
+      var text = await callGemini(systemPrompt, userPrompt, sig, preferred);
       card.setBody(text, false);
       card.setState(doneLabel, "ok");
       return text;
