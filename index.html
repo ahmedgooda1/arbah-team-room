@@ -328,6 +328,14 @@
     return String(s == null ? "" : s)
       .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
   }
+  function fmt(t){
+    return String(t == null ? "" : t)
+      .replace(/\*\*(.+?)\*\*/g, "$1")
+      .replace(/^\s*#{1,6}\s*/gm, "")
+      .replace(/^\s*[\*\-]\s+/gm, "• ")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+  }
   function toast(msg){
     toastText.textContent = msg;
     toastEl.classList.add("show");
@@ -379,7 +387,7 @@
         this.stateEl.className = "state" + (cls ? " " + cls : "");
       },
       setBody: function(text, muted){
-        this.bodyEl.textContent = text;
+        this.bodyEl.textContent = fmt(text);
         this.bodyEl.className = "body" + (muted ? " muted" : "");
         scrollDown();
       },
