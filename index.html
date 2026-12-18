@@ -383,8 +383,17 @@
       stateEl: card.querySelector(".state"),
       bodyEl: card.querySelector(".body"),
       setState: function(text, cls){
+        if(this._iv){ clearInterval(this._iv); this._iv = null; }
         this.stateEl.textContent = text;
         this.stateEl.className = "state" + (cls ? " " + cls : "");
+      },
+      startClock: function(label){
+        var self = this, t0 = Date.now();
+        this.setState(label, "run");
+        this._iv = setInterval(function(){
+          var s = Math.round((Date.now() - t0) / 1000);
+          self.stateEl.textContent = label + " · " + s + "ث";
+        }, 1000);
       },
       setBody: function(text, muted){
         this.bodyEl.textContent = fmt(text);
@@ -425,8 +434,8 @@
 
   /* ---------- Gemini call ---------- */
   // ترتيب الموديلات: المتاح على الخطة المجانية والأسرع الأول، ولو واحد منهم مشغول بنجرّب اللي بعده
-  var CHAIN = ["gemini-3.5-flash-lite","gemini-flash-latest","gemini-2.5-flash-lite","gemini-3.5-flash"];
-  var STEP_TIMEOUT_MS = 70000;
+  var CHAIN = ["gemini-3.5-flash-lite","gemini-flash-lite-latest","gemini-3.5-flash","gemini-flash-latest"];
+  var STEP_TIMEOUT_MS = 45000;
 
   async function callGemini(systemPrompt, userPrompt, signal, preferred){
     if(!state.geminiKey) throw makeErr("nokey");
@@ -662,7 +671,7 @@
       // 3b optional openai
       if(state.openaiKey){
         var c3b = addCard({ role:"openai", name:ROLE.openai.name, sub:ROLE.openai.tag, state:"بيشارك…" });
-        c3b.setState("بيشارك…","run"); c3b.setThinking();
+        c3b.startClock("بيشارك…"); c3b.setThinking();
         try{
           ctx.extra = await callOpenAI(sysOpenAI(), buildPrompt("openai", ctx), signal);
           c3b.setBody(ctx.extra, false);
@@ -716,7 +725,7 @@
     function stageCard(st){
       var r = ROLE[st.key];
       var c = addCard({ role:st.key, name:r.name, sub:st.title.replace(/^.*—\s*/,"") , state:"بيشتغل…" });
-      c.setState("بيشتغل…","run");
+      c.startClock("بيشتغل…");
       c.setThinking();
       return c;
     }
